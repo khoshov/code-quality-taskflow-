@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow Kanban — Управление задачами и рисками</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">TF</span>
+      <div>
+        <h1>TaskFlow Kanban</h1>
+        <p class="subtitle">Канбан-доска с автооценкой срочности и аудитом</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn btn-secondary" href="/docs" target="_blank" rel="noopener">Swagger API</a>
+      <button type="button" id="new-task-btn" class="btn btn-primary">+ Новая карточка</button>
+    </div>
+  </header>
+
+  <section class="kpi-bar" aria-label="Аналитика проекта">
+    <div class="kpi-card">
+      <span class="kpi-label">Всего задач</span>
+      <strong id="kpi-total" class="kpi-value">0</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Выполнение</span>
+      <strong id="kpi-completion" class="kpi-value">0%</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Просрочено</span>
+      <strong id="kpi-overdue" class="kpi-value">0</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Высокий риск (&ge;75)</span>
+      <strong id="kpi-high-risk" class="kpi-value">0</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Здоровье проекта</span>
+      <span id="kpi-health" class="health-badge health-healthy">healthy</span>
+    </div>
+  </section>
+
+  <section class="toolbar" aria-label="Фильтры доски">
+    <input
+      type="search"
+      id="filter-search"
+      class="filter-input"
+      placeholder="Поиск по названию или описанию..."
+      aria-label="Поиск задач"
+    />
+    <select id="filter-priority" class="filter-select" aria-label="Фильтр по приоритету">
+      <option value="">Все приоритеты</option>
+      <option value="critical">Critical</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+    <select id="filter-category" class="filter-select" aria-label="Фильтр по категории">
+      <option value="">Все категории</option>
+      <option value="bug">Bug</option>
+      <option value="feature">Feature</option>
+      <option value="security">Security</option>
+      <option value="devops">DevOps</option>
+      <option value="docs">Docs</option>
+      <option value="general">General</option>
+    </select>
+    <select id="filter-sort" class="filter-select" aria-label="Сортировка">
+      <option value="urgency">Сортировка: по срочности</option>
+      <option value="due_date">Сортировка: по дедлайну</option>
+      <option value="id">Сортировка: новые сверху</option>
+    </select>
+  </section>
+
+  <div id="toast-banner" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <main class="board" id="kanban-board">
+    <section class="column" data-status="todo" aria-label="Колонка To Do">
+      <header class="column-header">
+        <h2>To Do</h2>
+        <span class="col-count" data-count="todo">0</span>
+      </header>
+      <div class="column-cards" data-dropzone="todo"></div>
+    </section>
+
+    <section class="column" data-status="in_progress" aria-label="Колонка In Progress">
+      <header class="column-header">
+        <h2>In Progress</h2>
+        <span class="col-count" data-count="in_progress">0</span>
+      </header>
+      <div class="column-cards" data-dropzone="in_progress"></div>
+    </section>
+
+    <section class="column" data-status="review" aria-label="Колонка Review">
+      <header class="column-header">
+        <h2>Review</h2>
+        <span class="col-count" data-count="review">0</span>
+      </header>
+      <div class="column-cards" data-dropzone="review"></div>
+    </section>
+
+    <section class="column" data-status="done" aria-label="Колонка Done">
+      <header class="column-header">
+        <h2>Done</h2>
+        <span class="col-count" data-count="done">0</span>
+      </header>
+      <div class="column-cards" data-dropzone="done"></div>
+    </section>
+
+    <section class="column" data-status="blocked" aria-label="Колонка Blocked">
+      <header class="column-header">
+        <h2>Blocked</h2>
+        <span class="col-count" data-count="blocked">0</span>
+      </header>
+      <div class="column-cards" data-dropzone="blocked"></div>
+    </section>
+  </main>
+
+  <dialog id="task-dialog" closedby="any" aria-labelledby="dialog-title">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <h1 id="dialog-title">Новая задача</h1>
+        <button type="button" id="dialog-close-btn" class="icon-btn" aria-label="Закрыть окно">✕</button>
+      </header>
+
+      <form id="task-form" novalidate>
+        <input type="hidden" id="field-id" />
+
+        <div class="field">
+          <label for="field-title">Заголовок задачи</label>
+          <span id="title-hint" class="hint">От 3 до 120 символов</span>
+          <input
+            type="text"
+            id="field-title"
+            name="title"
+            required
+            minlength="3"
+            maxlength="120"
+            autofocus
+            aria-describedby="title-hint"
+            data-error="title-error"
+          />
+          <div id="title-error" class="error-msg">
+            <span role="img" aria-label="Ошибка">⚠️</span> Введите заголовок длиной от 3 до 120 символов.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="field-description">Описание</label>
+          <textarea id="field-description" name="description" rows="2"></textarea>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="field-status">Колонка (статус)</label>
+            <select id="field-status" name="status">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
+              <option value="blocked">Blocked</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="field-priority">Приоритет</label>
+            <select id="field-priority" name="priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="field-category">Категория</label>
+            <select id="field-category" name="category">
+              <option value="general">General</option>
+              <option value="feature">Feature</option>
+              <option value="bug">Bug</option>
+              <option value="security">Security</option>
+              <option value="devops">DevOps</option>
+              <option value="docs">Docs</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="field-assignee">Исполнитель</label>
+            <input type="text" id="field-assignee" name="assignee" placeholder="например, alice" />
+          </div>
+
+          <div class="field">
+            <label for="field-due-date">Дедлайн</label>
+            <input type="date" id="field-due-date" name="due_date" />
+          </div>
+
+          <div class="field">
+            <label for="field-hours">Оценка (часов)</label>
+            <span id="hours-hint" class="hint">От 0 до 500 часов</span>
+            <input
+              type="number"
+              id="field-hours"
+              name="estimated_hours"
+              min="0"
+              max="500"
+              step="0.5"
+              value="4"
+              aria-describedby="hours-hint"
+              data-error="hours-error"
+            />
+            <div id="hours-error" class="error-msg">
+              <span role="img" aria-label="Ошибка">⚠️</span> Укажите число от 0 до 500.
+            </div>
+          </div>
+        </div>
+
+        <p id="form-server-error" class="server-error" hidden></p>
+
+        <section id="audit-section" class="audit-section" hidden>
+          <h2>История изменений (Audit Log)</h2>
+          <ul id="audit-list" class="audit-list"></ul>
+        </section>
+
+        <footer class="dialog-actions">
+          <button type="button" id="delete-task-btn" class="btn btn-danger" hidden>Удалить</button>
+          <div class="dialog-actions-right">
+            <button type="button" id="cancel-dialog-btn" class="btn btn-secondary">Отмена</button>
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
