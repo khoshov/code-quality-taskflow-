@@ -1,0 +1,91 @@
+name: CI/CD Quality Gate
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  quality-gate:
+    name: Lint, Complexity & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Ruff Linter (with McCabe complexity <= 10)
+        run: ruff check taskflow app.py test_app.py
+
+      - name: Run Ruff Format Check
+        run: ruff format --check taskflow app.py test_app.py
+
+      - name: Run Mypy Static Type Check
+        run: mypy taskflow app.py
+
+      - name: Verify Cyclomatic Complexity & Maintainability (Radon Quality Gate)
+        run: |
+          radon cc taskflow app.py -s -a
+          radon mi taskflow app.py -s
+          # Fail if any block has complexity grade C, D, E, or F (CC > 10)
+          BAD_BLOCKS=$(radon cc taskflow app.py -n C)
+          if [ -n "$BAD_BLOCKS" ]; then
+            echo "Quality Gate Failed: Found functions/classes with CC > 10:"
+            echo "$BAD_BLOCKS"
+            exit 1
+          fi
+
+  unit-tests:
+    name: Unit Tests & Coverage Gate (>= 85%)
+    runs-on: ubuntu-latest
+    needs: quality-gate
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Pytest with Coverage Gate
+        run: |
+          pytest --cov=taskflow --cov=app --cov-report=term-missing --cov-report=xml --cov-fail-under=85 | tee pytest-report.txt
+          echo "## Pytest & Coverage Report" >> $GITHUB_STEP_SUMMARY
+          echo '```text' >> $GITHUB_STEP_SUMMARY
+          cat pytest-report.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Coverage XML Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  docker-build:
+    name: Verify Docker Build
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        run: docker build -t taskflow-api:ci .
