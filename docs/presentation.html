@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow Kanban — Защита итогового проекта</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .deck {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+    }
+    .slide {
+      display: none;
+      width: min(1040px, 95vw);
+      min-height: 580px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem 3rem;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .slide.active { display: flex; }
+    .tag {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    h1, h2 { margin: 0 0 1rem; line-height: 1.2; }
+    h1 { font-size: 2.2rem; }
+    h2 { font-size: 1.8rem; }
+    p, li { color: #e2e8f0; font-size: 1.05rem; line-height: 1.55; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.35rem;
+    }
+    .box h3 { margin: 0 0 0.5rem; font-size: 1.05rem; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.96rem;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .bad { color: var(--red); font-weight: 700; }
+    .good { color: var(--green); font-weight: 700; }
+    .warn { color: var(--amber); font-weight: 700; }
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1rem 2rem 1.5rem;
+    }
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 1.1rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    .counter { color: var(--muted); font-weight: 600; }
+    code {
+      background: rgba(15, 23, 42, 0.85);
+      padding: 0.15rem 0.4rem;
+      border-radius: 5px;
+      color: var(--accent);
+      font-size: 0.92em;
+    }
+    @media print {
+      body { background: #ffffff; color: #0f172a; }
+      .controls { display: none; }
+      .deck { display: block; padding: 0; }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        box-shadow: none;
+        margin-bottom: 1rem;
+      }
+      p, li, td { color: #1e293b; }
+      .box { background: #f8fafc; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <!-- Slide 1 -->
+    <section class="slide active" aria-label="Слайд 1">
+      <div>
+        <span class="tag">Слайд 1 / 5 · Итоговый проект</span>
+        <h1>TaskFlow Kanban: от Vibe Coding к Clean Architecture</h1>
+        <p><strong>Кейс №3 (БД):</strong> Канбан-доска для управления задачами (Клон Trello) на Python 3.12 + FastAPI + SQLite</p>
+        <div class="grid-2" style="margin-top: 1.25rem;">
+          <div class="box">
+            <h3>Бизнес-функциональность</h3>
+            <ul>
+              <li>5 колонок (<code>To Do</code>, <code>In Progress</code>, <code>Review</code>, <code>Done</code>, <code>Blocked</code>) с Drag-and-Drop.</li>
+              <li>Авторасчёт индекса срочности <code>urgency_score</code> (0–100).</li>
+              <li>Правила переходов: запрет <code>Review</code> без исполнителя и возврата из <code>Done</code> без приоритета <code>critical</code>.</li>
+              <li>Аудит изменений (<code>audit_logs</code>) и аналитика <code>project_health</code>.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Трансформация архитектуры</h3>
+            <ul>
+              <li><strong>Ветка <code>mvp</code>:</strong> монолит 611 строк, <code>TaskManagerGod</code> + встроенный HTML c <code>innerHTML</code>.</li>
+              <li><strong>Ветка <code>main</code> (6 PR):</strong> 5 изолированных слоёв:</li>
+              <li><code>domain</code> &rarr; <code>repositories</code> &rarr; <code>services</code> &rarr; <code>api</code> + <code>web</code>.</li>
+              <li>Зависимости инвертированы через FastAPI <code>Depends</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="counter">Дисциплина «Управление качеством и оптимизация программного кода»</p>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide" aria-label="Слайд 2">
+      <div>
+        <span class="tag">Слайд 2 / 5 · Этапы 2–3: Аудит MVP</span>
+        <h2>Code Review и метрики исходного кода (<code>mvp</code>)</h2>
+        <div class="grid-3" style="margin-top: 1rem;">
+          <div class="box">
+            <h3>12 Findings (REVIEW.md)</h3>
+            <ul>
+              <li><span class="bad">4 Критических:</span> God Class, DRY-дубликат (62 строки), утечки <code>sqlite3.connect</code>, DOM-XSS (<code>innerHTML</code>).</li>
+              <li><span class="warn">5 Важных:</span> CC 35–36, нет Pydantic, SQL в роутерах, HTML в Python, покрытие 29%.</li>
+              <li><span class="good">3 Рекомендат.:</span> Magic Numbers, <code>except Exception</code>, нет индексов БД.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Цикломатическая сложность</h3>
+            <ul>
+              <li><code>update_task_all_in_one</code>: <span class="bad">CC = 36 (Ранг E)</span></li>
+              <li><code>process_and_create_task</code>: <span class="bad">CC = 35 (Ранг E)</span></li>
+              <li><code>generate_big_analytics_report</code>: <span class="warn">CC = 18 (Ранг C)</span></li>
+              <li>Средняя CC: <span class="warn">8.19 (Ранг B)</span></li>
+              <li>Maintainability Index: <span class="bad">11.35 (Ранг B)</span></li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Плотность дефектов (0.611 KLOC)</h3>
+            <ul>
+              <li>Findings Code Review: <span class="bad">19.64 / KLOC</span></li>
+              <li>Нарушения Ruff: <span class="bad">83.47 / KLOC</span> (51 ошибка)</li>
+              <li>Halstead Bugs (<i>B</i> = 1.12): <span class="warn">1.83 / KLOC</span></li>
+              <li>Покрытие <code>pytest-cov</code>: <span class="bad">29%</span> (3 теста)</li>
+              <li>Все задачи приоритизированы в <code>TODO.md</code> (P0–P3).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="counter">Все 12 проблем воспроизводимо привязаны к точным номерам строк ветки <code>mvp</code></p>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide" aria-label="Слайд 3">
+      <div>
+        <span class="tag">Слайд 3 / 5 · Этап 4: Автоматизация и Quality Gate</span>
+        <h2>Многоуровневый контроль качества (CI/CD + Pre-commit)</h2>
+        <div class="grid-2" style="margin-top: 1.2rem;">
+          <div class="box">
+            <h3>Локальный барьер (<code>.pre-commit-config.yaml</code>)</h3>
+            <ul>
+              <li><code>ruff</code> + <code>ruff-format</code>: контроль стиля, bugbear, импортов и McCabe <strong>CC &le; 10</strong>.</li>
+              <li><code>radon cc -n C</code>: блокировка коммитов при сложности &gt; 10.</li>
+              <li><code>pytest</code> Gate: обязательное покрытие <strong>&ge; 85%</strong>.</li>
+              <li><code>Dockerfile</code> + <code>compose.yaml</code>: не-root контейнер с <code>HEALTHCHECK</code> и персистентным томом SQLite.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>GitHub Actions (<code>.github/workflows/ci.yml</code>)</h3>
+            <ul>
+              <li><strong>Job 1 (<code>quality-gate</code>):</strong> <code>ruff check</code> &rarr; <code>ruff format --check</code> &rarr; <code>mypy</code> strict &rarr; <code>radon cc/mi</code> (fail на CC &gt; 10).</li>
+              <li><strong>Job 2 (<code>unit-tests</code>):</strong> запуск <code>pytest --cov-fail-under=85</code>, публикация отчёта в Step Summary и артефакта <code>coverage.xml</code>.</li>
+              <li><strong>Job 3 (<code>docker-build</code>):</strong> проверочная сборка образа <code>taskflow-api:ci</code>.</li>
+              <li>Все изменения в <code>main</code> внесены через 6 отдельных MR.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="counter">Ни один грязный коммит или PR с CC &gt; 10 не проходит Quality Gate</p>
+    </section>
+
+    <!-- Slide 4 -->
+    <section class="slide" aria-label="Слайд 4">
+      <div>
+        <span class="tag">Слайд 4 / 5 · Этап 5: Результаты рефакторинга</span>
+        <h2>Сравнение метрик качества «До &rarr; После»</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Метрика качества</th>
+              <th>Было (ветка <code>mvp</code>)</th>
+              <th>Стало (ветка <code>main</code>)</th>
+              <th>Эффект</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Макс. цикломатическая сложность (CC)</td>
+              <td class="bad">36 (Ранг E)</td>
+              <td class="good">9 (Ранг B)</td>
+              <td class="good">Снижение в 4.0 раза</td>
+            </tr>
+            <tr>
+              <td>Средняя сложность (Avg CC)</td>
+              <td class="warn">8.19 (Ранг B)</td>
+              <td class="good">2.26 (Ранг A)</td>
+              <td class="good">Улучшение в 3.6 раза</td>
+            </tr>
+            <tr>
+              <td>Maintainability Index (MI)</td>
+              <td class="bad">11.35 (Ранг B)</td>
+              <td class="good">34.58 – 100.00 (Ранг A, 16/16)</td>
+              <td class="good">Высший ранг во всех файлах</td>
+            </tr>
+            <tr>
+              <td>Покрытие тестами (<code>pytest-cov</code>)</td>
+              <td class="bad">29% (3 теста)</td>
+              <td class="good">100.00% (20 тестов, 471/471 stmts)</td>
+              <td class="good">+71 п.п.</td>
+            </tr>
+            <tr>
+              <td>Ошибки Ruff / Mypy strict</td>
+              <td class="bad">51 Ruff / нет Mypy</td>
+              <td class="good">0 Ruff / 0 Mypy (16/16)</td>
+              <td class="good">0 нарушений</td>
+            </tr>
+            <tr>
+              <td>Плотность багов (Halstead / Review)</td>
+              <td class="bad">1.83 / 19.64 на KLOC</td>
+              <td class="good">0.47 / 0.00 на KLOC</td>
+              <td class="good">12/12 findings закрыто</td>
+            </tr>
+            <tr>
+              <td>Безопасность UI и БД</td>
+              <td class="bad">DOM-XSS (<code>innerHTML</code>), утечки БД</td>
+              <td class="good">0 <code>innerHTML</code>, <code>@contextmanager</code> + индексы</td>
+              <td class="good">Полная защита</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="counter">Детальные фрагменты кода «было &rarr; стало» зафиксированы в <code>REFACTORING.md</code></p>
+    </section>
+
+    <!-- Slide 5 -->
+    <section class="slide" aria-label="Слайд 5">
+      <div>
+        <span class="tag">Слайд 5 / 5 · Этап 6: Live Demo и Roadmap</span>
+        <h2>Сценарий демонстрации и выводы</h2>
+        <div class="grid-2" style="margin-top: 1.2rem;">
+          <div class="box">
+            <h3>План Live Demo (2–3 мин)</h3>
+            <ol>
+              <li>Запуск сервиса и открытие Канбан-доски на <code>http://127.0.0.1:8000</code>.</li>
+              <li>Создание карточки через доступный <code>&lt;dialog&gt;</code> &rarr; авторасчёт <code>urgency_score</code> и KPI.</li>
+              <li>Drag-and-Drop в <code>Review</code> без исполнителя &rarr; срабатывание бизнес-правила (400 + toast).</li>
+              <li>Перемещение с исполнителем, просмотр истории <code>audit_logs</code> и OpenAPI <code>/docs</code>.</li>
+              <li>Демонстрация локального/CI Quality Gate и отчётов (<code>REVIEW.md</code>, <code>ANALYSIS.md</code>, <code>REFACTORING.md</code>).</li>
+            </ol>
+          </div>
+          <div class="box">
+            <h3>Итоги и развитие (<code>TODO.md</code>)</h3>
+            <ul>
+              <li><strong>Главная ценность:</strong> код, сгенерированный AI за 5 минут, доведён до production-стандарта качества с измеримым подтверждением.</li>
+              <li><strong>Обратная совместимость:</strong> 100% контракта MVP сохранено.</li>
+              <li><strong>Roadmap (P3):</strong> PostgreSQL + Alembic, real-time WebSocket синхронизация доски, JWT-авторизация.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="counter">Спасибо за внимание! Готов ответить на вопросы.</p>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="Управление слайдами">
+    <button type="button" id="prev-btn">&larr; Назад</button>
+    <span id="slide-counter" class="counter">1 / 5</span>
+    <button type="button" id="next-btn">Вперёд &rarr;</button>
+  </nav>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const counter = document.getElementById('slide-counter');
+    let idx = 0;
+
+    function show(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      counter.textContent = `${idx + 1} / ${slides.length}`;
+    }
+
+    document.getElementById('prev-btn').addEventListener('click', () => show(idx - 1));
+    document.getElementById('next-btn').addEventListener('click', () => show(idx + 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') show(idx + 1);
+      if (e.key === 'ArrowLeft') show(idx - 1);
+    });
+  </script>
+</body>
+</html>
