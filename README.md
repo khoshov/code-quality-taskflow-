@@ -14,7 +14,7 @@
 | **Этап 3** | [`ANALYSIS.md`](ANALYSIS.md) | Метрики (`radon`, `pytest-cov`, `ruff`), связность, плотность дефектов и антипаттерны |
 | **Этап 4** | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [`Dockerfile`](Dockerfile), [`compose.yaml`](compose.yaml), [`pyproject.toml`](pyproject.toml), [`.pre-commit-config.yaml`](.pre-commit-config.yaml) | Линтер, форматтер, строгая типизация, pre-commit хуки, Docker и CI/CD Quality Gate + [`docs/ci-verification-log.md`](docs/ci-verification-log.md) |
 | **Этап 5** | [`REFACTORING.md`](REFACTORING.md) | Архитектурный рефакторинг (Clean Architecture, SOLID) и метрики «было $\rightarrow$ стало» |
-| **Этап 6** | [`docs/presentation.html`](docs/presentation.html) + [`docs/PRESENTATION.md`](docs/PRESENTATION.md) | Интерактивная презентация (5 слайдов) и скрипт защиты с ответами на вопросы |
+| **Этап 6** | [`docs/TaskFlow_Presentation.pptx`](docs/TaskFlow_Presentation.pptx) · [`docs/presentation.html`](docs/presentation.html) · [`docs/PRESENTATION.md`](docs/PRESENTATION.md) | Презентация PowerPoint (5 слайдов) + интерактивная HTML-версия + скрипт защиты с ответами на вопросы |
 
 ---
 
@@ -24,6 +24,8 @@
 - **Доменный скоринг (`urgency_score`):** автоматический расчёт срочности `0..100` с учётом приоритета, категории, дедлайна, оценки трудоёмкости и блокировок.
 - **Бизнес-инварианты:** запрет переноса в `Review` без исполнителя и запрет переоткрытия `Done` для задач ниже `critical`.
 - **Аналитический дашборд:** KPI проекта и автооценка состояния здоровья (`healthy`, `warning`, `critical`).
+
+![TaskFlow Kanban UI](docs/kanban-demo.png)
 
 ---
 
